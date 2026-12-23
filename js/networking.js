@@ -7,10 +7,26 @@ export class NetworkManager {
     this.connected = false
     this.clock = 0
   }
-  connect(game) {
+  // A round is transient. The invite, data channel and peer IDs belong to
+  // the room and survive game over, Play Again and an explicit Restart.
+  stopPlaying(mode) {
+    if (!this.room) {
+      this.disconnect()
+      return
+    }
+    this.send({ type: 'ready', playing: false, ended: mode === 'lost' || mode === 'won' })
+  }
+  resetRound(game) {
+    game.peers.clear()
+    game.reset()
+    if (this.room && !this.host) this.place(game, 1)
+    this.clock = 1
+  }
+  connect(game, restart = false) {
     this.game = game
     if (this.room) {
-      this.send({ type: 'ready', playing: true })
+      this.send({ type: 'ready', playing: true, restart: restart && this.host })
+      if (restart && this.host) this.tick(1)
       return
     }
     // The optional Python LAN server serves HTTP on 8000. A static
@@ -35,6 +51,22 @@ export class NetworkManager {
       this.disconnect()
       game.note('LINK LOST   /   SOLO MODE')
     }
+  }
+  peerReady(event) {
+    const game = this.game
+    if (this.host) {
+      // A guest may sit out a round without holding up the host.
+      if (event.ended) {
+        game.peers.clear()
+        this.guestPlaying = false
+      } else if (event.playing) this.guestPlaying = true
+      this.waiting = Boolean(this.guestPlaying && !event.playing)
+      if (event.playing && game.mode === 'play') this.tick(1)
+    } else {
+      this.waiting = !event.playing
+      if (event.restart && event.playing) this.resetRound(game)
+    }
+    if (this.waiting) game.clearInput()
   }
   receive(event) {
     const game = this.game
@@ -97,10 +129,10 @@ export class NetworkManager {
   }
   disconnect() {
     if (this.link) this.send({ type: 'bye' })
-    this.clearInvite?.()
     const room = this.room
     this.room = null
     this.releasePlayer()
+    this.clearInvite?.()
     room?.leave().catch(() => {})
     const old = this.socket
     this.socket = null
@@ -108,6 +140,7 @@ export class NetworkManager {
   }
   releasePlayer() {
     this.link = null
+    this.guestPlaying = false
     this.connected = false
     this.joining = false
     this.host = true
@@ -119,7 +152,8 @@ export class NetworkManager {
       this.link.send(event)
       return
     }
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event))
+    if (this.socket && this.socket.readyState === WebSocket.OPEN)
+      this.socket.send(JSON.stringify(event))
   }
   tick(dt) {
     this.clock += dt

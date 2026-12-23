@@ -14,15 +14,17 @@ Fight through five waves of drones in Sector 07 and take down the Siege Warden. 
 
 ## Play with a friend
 
-1. Select **invite playNOW!** at the start or press **P** to invite someone during a game.
-2. Send the copied link to one friend. If clipboard access is blocked, use **Copy Link** or copy the displayed address.
-3. Your friend opens the link and selects **Join Friend**, then **Engage**. You can start playing before they arrive. They join your current wave with the surviving enemies and remaining supplies.
+1. Select **invite playNOW!** at the start or press **P** during a game to invite a friend.
+2. Send the copied link. If your browser blocks clipboard access, select **Copy Link** or copy the displayed address.
+3. Your friend opens the link and selects **Join Friend**, then **Engage**. You can start before they arrive. They join your current wave with the surviving enemies and remaining supplies.
 
-**Joining late or reconnecting** — Keep the host tab open. A friend who disconnects can return with the same link while the match is active. To replace a link, choose **New Link** and share the new address. After a host reload or a match restart, create another invitation. Links from the original invitation system need to be replaced.
+**Keep the same invite** — Keep your host tab open. Your link works across deaths, **Play Again**, **Restart**, and a reload in the same tab. If you die, a friend who is still playing waits for your next round and joins it automatically. If your friend dies, they can select **Play Again** to rejoin. **New Link** replaces the old address. Selecting **Leave Match** as host or closing the host tab ends hosting.
 
-You share the wave and can damage each other. The other player has a cyan marker. After both players have engaged, pausing freezes the match until both resume. If one player leaves, the other can continue solo.
+**If the host is away** — Select **Play Solo** at any time, even while the game is looking for your friend. To invite them back, choose **Host Instead** on the invitation screen and send them your own link. If you already started solo, pause with **P** or the pause icon and select **invite playNOW!**.
 
-Invites use [Trystero](https://github.com/dmotz/trystero) with multiple public Nostr relays for discovery. Gameplay travels directly between the two browsers over WebRTC. Share a link only with someone you trust. Some networks block direct connections. If a fresh link still fails, try another network. Solo play does not use the discovery service.
+Each web match supports a host and one guest. You share the wave and can damage each other. A cyan marker identifies the other player. Once both players have engaged, pausing freezes the match until both resume. If one player leaves, the other can continue solo.
+
+Invites use [Trystero](https://github.com/dmotz/trystero) with public Nostr relays for discovery. Gameplay travels directly between browsers over WebRTC. Share a link only with someone you trust. Some networks block direct connections. If a retry fails, try another network. Starting solo from the main page does not use the discovery service.
 
 ## Controls
 
@@ -33,7 +35,7 @@ Invites use [Trystero](https://github.com/dmotz/trystero) with multiple public N
 | Look | Mouse, left and right arrows, I and K | Drag on the arena |
 | Fire | Left mouse button or Space | Hold the reticle button |
 | Aim | Hold right mouse button | Tap Aim |
-| Change weapon | 1–3, Q, middle button or wheel | Swap |
+| Change weapon | 1 Kestrel AR, 2 Viper 9, 3 Arc Cannon. Cycle with Q, middle click or wheel | Swap |
 | Reload | R | R |
 | Pause | P or Escape | Pause icon |
 | Toggle sound | M | Speaker icon |

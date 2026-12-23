@@ -14,6 +14,8 @@ export function setupInvite(net, game) {
     field = $('roomLink'),
     fresh = $('newInvite')
   const initial = button.innerHTML
+  const engage = $('engage').querySelector('span')
+  const engageLabel = engage.textContent
   let guestRoom = roomFromURL(),
     generation = 0,
     heartbeat,
@@ -21,6 +23,7 @@ export function setupInvite(net, game) {
   const offline = location.protocol === 'file:'
   button.hidden = offline
   function show(text = '', link = '', canReplace = false) {
+    engage.textContent = guestRoom && !net.link ? 'PLAY SOLO' : engageLabel
     $('roomInfo').hidden = offline || !text
     $('roomStatus').textContent = text
     field.value = link
@@ -40,12 +43,18 @@ export function setupInvite(net, game) {
     clearInterval(heartbeat)
     clearTimeout(timeout)
     label(guestRoom ? 'JOIN FRIEND' : '')
-    show()
+    if (guestRoom) show('Join your friend, play solo or invite them back.', '', true)
+    else show()
   }
   net.clearInvite = reset
   reset()
   if (location.hash.startsWith('#join='))
     show('This link is from an older version. Ask the host for a new link.')
+  // The host ID stays in this history entry, never in the host's URL.
+  // A reload can reopen the room without putting a new link on the clipboard.
+  function rememberHost(id) {
+    if (!offline) history.replaceState({ ...history.state, doomHost: id }, '')
+  }
   addEventListener('pagehide', () => {
     if (net.room) net.disconnect()
   })
@@ -59,27 +68,28 @@ export function setupInvite(net, game) {
     if (!link) return
     try {
       await navigator.clipboard.writeText(link)
-      if (field.value === link) show('Link copied. Your friend can join mid-wave.', link, true)
+      if (!net.link && field.value === link)
+        show('Link copied. Your friend can join mid-wave.', link, true)
     } catch {
-      if (field.value !== link) return
+      if (net.link || field.value !== link) return
       show('Copy this link. Your friend can join mid-wave.', link, true)
       field.focus()
       field.select()
     }
   }
 
-  async function openRoom() {
+  async function openRoom(restoreId) {
     const ticket = ++generation
     const current = () => ticket === generation
     const guest = Boolean(guestRoom)
-    const id = guestRoom || newId()
+    const id = guestRoom || restoreId || newId()
     const shareURL = new URL(location.href)
-    shareURL.search = '?v=playnow'
+    shareURL.search = '?v=rematch'
     shareURL.hash = 'match=' + id
     const url = shareURL.href
     net.joining = true
     label('CANCEL')
-    show(guest ? 'Finding your friend…' : 'Creating your link…')
+    show(guest ? 'Finding your friend… You can play solo now.' : 'Creating your link…', '', guest)
     function fail(text) {
       if (!current()) return
       net.disconnect()
@@ -89,7 +99,7 @@ export function setupInvite(net, game) {
       () =>
         fail(
           guest
-            ? 'Host unreachable. Retry or ask for a fresh link.'
+            ? 'Host unavailable. Play solo, retry or invite them back.'
             : 'Invite setup timed out. Check your connection and retry.',
         ),
       22000,
@@ -101,17 +111,15 @@ export function setupInvite(net, game) {
       const action = room.makeAction('game')
       const sendTo = (target, data) => action.send(data, { target }).catch(() => {})
       let partner,
-        hasPlayed = false,
         lastSeen = 0
       function release() {
         if (!current()) return
         clearInterval(heartbeat)
         net.releasePlayer()
         partner = null
-        hasPlayed = false
         if (guest) {
           net.disconnect()
-          show('Host left. Retry if the room is still open.', '', true)
+          show('Host left. Play solo or invite them back.', '', true)
         } else {
           label('COPY LINK')
           show('Friend left. Reuse this link or create a new one.', url, true)
@@ -169,29 +177,31 @@ export function setupInvite(net, game) {
         if (event.type === 'bye') return release()
         if (event.type === 'ping') return
         if (event.type === 'ready') {
-          // A guest on the start screen is a spectator until they engage.
-          // After joining, either player can pause the shared simulation.
-          hasPlayed ||= event.playing
-          net.waiting = !event.playing && (guest || hasPlayed)
-          if (net.waiting) game.clearInput()
-          if (!guest && event.playing && game.mode === 'play') net.tick(1)
-          show(
-            event.playing
-              ? 'Friend ready. Join the fight!'
-              : 'Friend connected. Press Engage when ready.',
-          )
+          net.peerReady(event)
+          if (event.ended)
+            show(
+              guest ? 'Waiting for the host to play again.' : 'Your friend can rejoin this round.',
+            )
+          else if (event.restart) show('New round ready. Your invite still works.')
+          else
+            show(
+              event.playing
+                ? 'Friend ready. Join the fight!'
+                : 'Friend connected. Join when ready.',
+            )
           return
         }
         if (['welcome', 'left', 'join', 'knock', 'full'].includes(event.type)) return
-        if (!guest && !hasPlayed) return
+        if (!guest && (!net.guestPlaying || game.mode !== 'play')) return
         net.receive(event)
       })
       if (!guest) {
         clearTimeout(timeout)
         net.joining = false
+        rememberHost(id)
         label('COPY LINK')
-        show('Share this link. Your friend can join mid-wave.', url, true)
-        copy()
+        show('Your link stays active across rounds.', url, true)
+        if (!restoreId) copy()
       }
     } catch {
       fail('Could not start multiplayer. Check your connection and retry.')
@@ -199,16 +209,40 @@ export function setupInvite(net, game) {
   }
   button.onclick = () => {
     if (net.link || net.joining) {
+      rememberHost(null)
       net.disconnect()
       return
     }
     if (!field.hidden) copy()
     else openRoom()
   }
-  fresh.onclick = () => {
-    net.disconnect()
+  function exitInvitation() {
     guestRoom = undefined
-    history.replaceState(null, '', location.href.split('#')[0])
+    history.replaceState({ ...history.state, doomHost: null }, '', location.href.split('#')[0])
+    net.disconnect()
+  }
+  fresh.onclick = () => {
+    exitInvitation()
     openRoom()
+  }
+  function restoreHost() {
+    const saved = history.state?.doomHost
+    if (!offline && !guestRoom && !net.room && /^[a-f0-9]{32}$/.test(saved)) openRoom(saved)
+  }
+  restoreHost()
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) restoreHost()
+  })
+  return {
+    preparePlay() {
+      // A pending or unanswered invitation must never block solo play.
+      if (guestRoom && !net.link) exitInvitation()
+      return !net.joining
+    },
+    updateMenu(mode) {
+      if (!net.room || mode === 'paused') return
+      if (net.host) show('Your invite stays active when you play again.', field.value, !net.link)
+      else show('You are still connected. Play again to rejoin.')
+    },
   }
 }

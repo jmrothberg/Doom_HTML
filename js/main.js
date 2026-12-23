@@ -1,7 +1,7 @@
-import { setupInvite } from './invite.js?v=playnow'
+import { setupInvite } from './invite.js?v=rematch'
 import { makeView } from './view.js'
 import { Game } from './simulation.js'
-import { NetworkManager } from './networking.js?v=playnow'
+import { NetworkManager } from './networking.js?v=rematch'
 import { AudioBus } from './audio.js'
 import { $, hud } from './hud.js'
 
@@ -12,15 +12,13 @@ function setup(view) {
     net = new NetworkManager(),
     game = new Game(view, sound, net)
   net.game = game
-  setupInvite(net, game)
+  if (touch) $('engage').querySelector('span').textContent = 'TAP TO ENGAGE'
+  const invite = setupInvite(net, game)
   let drag = false
   function play(reset = false) {
-    if (game.mode === 'play' || net.joining) return
-    if (reset) {
-      if (game.mode === 'paused') net.disconnect()
-      game.reset()
-    }
-    if (!net.room) net.clearInvite()
+    if (game.mode === 'play') return
+    if (!invite.preparePlay()) return
+    if (reset) net.resetRound(game)
     drag = false
     document.activeElement?.blur()
     game.mode = 'play'
@@ -29,15 +27,15 @@ function setup(view) {
     $('hud').classList.add('playing')
     sound.start()
     if (!touch) canvas.requestPointerLock?.()?.catch(() => game.note('DRAG TO LOOK'))
-    net.connect(game)
+    net.connect(game, reset)
   }
   function menu(mode) {
     const paused = mode === 'paused',
       ready = game.mode === 'ready'
     game.mode = mode
     game.clearInput()
-    if (paused && net.room) net.send({ type: 'ready', playing: false })
-    else net.disconnect()
+    net.stopPlaying(mode)
+    invite.updateMenu(mode)
     if (document.pointerLockElement) document.exitPointerLock()
     sound.ctx?.suspend()
     $('hud').classList.remove('playing')
@@ -79,7 +77,6 @@ function setup(view) {
   $('engage').onclick = () => play()
   $('resume').onclick = resume
   $('restart').onclick = () => play(true)
-  if (touch) $('engage').querySelector('span').textContent = 'TAP TO ENGAGE'
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && game.mode === 'play') pause()
   })

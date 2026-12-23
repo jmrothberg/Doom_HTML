@@ -28,9 +28,12 @@ const notices = ['js/vendor', 'assets/fonts']
   )
   .join('\n')
 const html = read('index.html')
-  .replace('<link rel="stylesheet" href="styles.css" />', () => '<style>' + fonts + '</style>')
   .replace(
-    '<script type="module" src="js/main.js"></script>',
+    /<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?" \/>/,
+    () => '<style>' + fonts + '</style>',
+  )
+  .replace(
+    /<script type="module" src="js\/main\.js(?:\?[^"]*)?"><\/script>/,
     () =>
       '<script>window.embeddedMeshes=' +
       JSON.stringify(models) +

@@ -1,7 +1,7 @@
-import { setupInvite } from './invite.js'
+import { setupInvite } from './invite.js?v=playnow'
 import { makeView } from './view.js'
 import { Game } from './simulation.js'
-import { NetworkManager } from './networking.js'
+import { NetworkManager } from './networking.js?v=playnow'
 import { AudioBus } from './audio.js'
 import { $, hud } from './hud.js'
 
@@ -15,12 +15,12 @@ function setup(view) {
   setupInvite(net, game)
   let drag = false
   function play(reset = false) {
-    if (game.mode === 'play') return
+    if (game.mode === 'play' || net.joining) return
     if (reset) {
-      net.disconnect()
+      if (game.mode === 'paused') net.disconnect()
       game.reset()
     }
-    if (!net.peer) net.clearInvite()
+    if (!net.room) net.clearInvite()
     drag = false
     document.activeElement?.blur()
     game.mode = 'play'
@@ -36,7 +36,7 @@ function setup(view) {
       ready = game.mode === 'ready'
     game.mode = mode
     game.clearInput()
-    if (paused && net.peer) net.send({ type: 'ready', playing: false })
+    if (paused && net.room) net.send({ type: 'ready', playing: false })
     else net.disconnect()
     if (document.pointerLockElement) document.exitPointerLock()
     sound.ctx?.suspend()
@@ -51,9 +51,16 @@ function setup(view) {
         : 'SIGNAL LOST'
     $('result').textContent = ready
       ? ''
-      : 'WAVE 0' + game.wave + '   /   ' + game.player.score + ' PTS   /   ' + game.kills + ' KILLS'
+      : 'WAVE 0' +
+        game.wave +
+        '   /   ' +
+        game.player.score +
+        ' PTS   /   ' +
+        game.kills +
+        (game.kills === 1 ? ' KILL' : ' KILLS')
     $('resume').textContent = paused ? (ready ? 'ENGAGE' : 'RESUME') : 'PLAY AGAIN'
-    $('leave').hidden = !net.peer
+    // Reuse the same controls and current invite when opening the pause menu.
+    $('pauseInvite').append($('roomInfo'), $('invite'))
     $('restart').hidden = !paused || ready
   }
   game.finish = (won) => menu(won ? 'won' : 'lost')
@@ -71,10 +78,6 @@ function setup(view) {
   $('pause').onclick = pause
   $('engage').onclick = () => play()
   $('resume').onclick = resume
-  $('leave').onclick = () => {
-    net.disconnect()
-    $('leave').hidden = true
-  }
   $('restart').onclick = () => play(true)
   if (touch) $('engage').querySelector('span').textContent = 'TAP TO ENGAGE'
   document.addEventListener('pointerlockchange', () => {

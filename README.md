@@ -14,13 +14,15 @@ Fight through five waves of drones in Sector 07 and take down the Siege Warden. 
 
 ## Play with a friend
 
-1. Open the hosted game and choose **Invite Friend** before engaging.
-2. Send the copied link to one friend. If clipboard access is blocked, select and copy the displayed link.
-3. Your friend opens the link and chooses **Join Friend**. Once connected, both players press **Engage**.
+1. Select **invite playNOW!** at the start or press **P** to invite someone during a game.
+2. Send the copied link to one friend. If clipboard access is blocked, use **Copy Link** or copy the displayed address.
+3. Your friend opens the link and selects **Join Friend**, then **Engage**. You can start playing before they arrive. They join your current wave with the surviving enemies and remaining supplies.
 
-You share the wave and can damage each other. The other player has a cyan marker. Pausing freezes the invited match until both players resume. If a player leaves, the other can continue solo.
+**Joining late or reconnecting** — Keep the host tab open. A friend who disconnects can return with the same link while the match is active. To replace a link, choose **New Link** and share the new address. After a host reload or a match restart, create another invitation. Links from the original invitation system need to be replaced.
 
-Invitations use [PeerJS](https://peerjs.com/client/getting-started) for connection setup and a WebRTC data channel for gameplay. Share links only with someone you trust. An invitation lasts while the host keeps the page open. Some networks block peer connections. If joining fails, try a fresh link or a different network. Solo play does not use the signaling service.
+You share the wave and can damage each other. The other player has a cyan marker. After both players have engaged, pausing freezes the match until both resume. If one player leaves, the other can continue solo.
+
+Invites use [Trystero](https://github.com/dmotz/trystero) with multiple public Nostr relays for discovery. Gameplay travels directly between the two browsers over WebRTC. Share a link only with someone you trust. Some networks block direct connections. If a fresh link still fails, try another network. Solo play does not use the discovery service.
 
 ## Controls
 
@@ -62,7 +64,7 @@ Open [localhost on port 8000](http://localhost:8000) or use the host computer’
 
 The arena is constructed in `js/arena.js`. The editable source for weapons, enemies and supplies is `tools/JMR's DOOM.blend`. Run `blender -b --factory-startup -P tools/forge.py` to regenerate the Blender scene and meshes. Save any manual edits separately first because regeneration overwrites both. Tested in Blender 5.3.1.
 
-The game bundles Three.js r180 and PeerJS 1.5.5. Library licenses are in `js/vendor/` and font licenses are in `assets/fonts/`.
+The game bundles Three.js r180 and Trystero 0.27.0. Library licenses are in `js/vendor/` and font licenses are in `assets/fonts/`.
 
 
 ## Previous version

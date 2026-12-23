@@ -9,7 +9,7 @@ export class NetworkManager {
   }
   connect(game) {
     this.game = game
-    if (this.peer) {
+    if (this.room) {
       this.send({ type: 'ready', playing: true })
       return
     }
@@ -96,22 +96,26 @@ export class NetworkManager {
     Object.assign(game.player, { x, z, face: Math.atan2(x, z), pitch: 0 })
   }
   disconnect() {
-    if (this.link?.open) this.send({ type: 'bye' })
+    if (this.link) this.send({ type: 'bye' })
     this.clearInvite?.()
-    const peer = this.peer
-    this.peer = null
-    this.link = null
-    this.waiting = false
-    peer?.destroy()
+    const room = this.room
+    this.room = null
+    this.releasePlayer()
+    room?.leave().catch(() => {})
     const old = this.socket
     this.socket = null
-    this.connected = false
-    this.host = true
-    this.game?.peers.clear()
     old?.close()
   }
+  releasePlayer() {
+    this.link = null
+    this.connected = false
+    this.joining = false
+    this.host = true
+    this.waiting = false
+    this.game?.peers.clear()
+  }
   send(event) {
-    if (this.link?.open) {
+    if (this.link) {
       this.link.send(event)
       return
     }

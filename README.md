@@ -2,7 +2,7 @@
 
 **[Play JMR's DOOM in your browser](https://jmrothberg.github.io/Doom_HTML/)** · [Download the offline solo game](https://github.com/jmrothberg/Doom_HTML/raw/refs/heads/main/JMR%27s%20DOOM.html)
 
-Fight through five waves of drones in Sector 07 and take down the Siege Warden. Play solo or invite a friend. The browser handles the game, including the 3D graphics, sound and enemy simulation.
+Fight through five waves of drones in Sector 07 and take down the Siege Warden. Play solo or invite up to five friends. The browser handles the game, including the 3D graphics, sound and enemy simulation.
 
 ![JMR's DOOM gameplay](JMR%27s%20DOOM-preview.jpg)
 
@@ -12,19 +12,21 @@ Fight through five waves of drones in Sector 07 and take down the Siege Warden. 
 
 **Offline** — Double-click the standalone file `JMR's DOOM.html` for solo play. It includes the models, fonts and game code. Opening the development file `index.html` directly from disk will not load the game.
 
-## Play with a friend
+## Play with up to six people
 
-1. Select **invite playNOW!** at the start or press **P** during a game to invite a friend.
-2. Send the copied link. If your browser blocks clipboard access, select **Copy Link** or copy the displayed address.
-3. Your friend opens the link and selects **Join Friend**, then **Engage**. You can start before they arrive. They join your current wave with the surviving enemies and remaining supplies.
+1. Select **invite playNOW!** on the start screen or press **P** during a game to create a room. Send the copied link to as many people as you like.
+2. Everyone uses the **same link**. Select **Join Friend**, then **Engage**. Late arrivals join the current wave with the surviving enemies and remaining supplies.
+3. **Anyone can forward the invite.** Use **Copy Link** before joining or from the pause menu. If the browser blocks clipboard access, copy the selected address manually.
 
-**Keep the same invite** — Keep your host tab open. Your link works across deaths, **Play Again**, **Restart**, and a reload in the same tab. If you die, a friend who is still playing waits for your next round and joins it automatically. If your friend dies, they can select **Play Again** to rejoin. **New Link** replaces the old address. Selecting **Leave Match** as host or closing the host tab ends hosting.
+The room holds one host and five guests. Connected players keep their spots through pauses and deaths. If the room fills up, choose **Retry Join** when someone leaves. **Play Solo** and **Host Instead** are also available.
 
-**If the host is away** — Select **Play Solo** at any time, even while the game is looking for your friend. To invite them back, choose **Host Instead** on the invitation screen and send them your own link. If you already started solo, pause with **P** or the pause icon and select **invite playNOW!**.
+**Keep the same invite** — Keep your host tab open. Your link works across deaths, **Play Again**, **Restart**, and a reload in the same tab. When the host starts a new round, active guests join it automatically. A guest who dies can select **Play Again** to rejoin. **New Link** replaces the old address when the room is empty. Selecting **Leave Match** as host or closing the host tab ends hosting.
 
-Each web match supports a host and one guest. You share the wave and can damage each other. A cyan marker identifies the other player. Once both players have engaged, pausing freezes the match until both resume. If one player leaves, the other can continue solo.
+**If the host is away** — Select **Play Solo** at any time while looking for the host. To invite everyone back, choose **Host Instead** and share your new link. If you already started solo, pause with **P** or the pause icon and select **invite playNOW!**.
 
-Invites use [Trystero](https://github.com/dmotz/trystero) with public Nostr relays for discovery. Gameplay travels directly between browsers over WebRTC. Share a link only with someone you trust. Some networks block direct connections. If a retry fails, try another network. Starting solo from the main page does not use the discovery service.
+Other players have cyan markers and can damage one another. Pausing as a guest temporarily removes you from the arena. The others can keep playing. The host runs the simulation, so a host pause freezes the shared fight. If the host leaves, the remaining players can continue solo.
+
+Invites use [Trystero](https://github.com/dmotz/trystero) with public Nostr relays for discovery. Gameplay travels over WebRTC through the host’s browser. Anyone with the link can share it and join an open spot. Some networks block direct connections. If a retry fails, try another network. Starting solo from the main page does not use the discovery service.
 
 ## Controls
 

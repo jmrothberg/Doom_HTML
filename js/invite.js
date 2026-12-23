@@ -1,6 +1,5 @@
-// One guest per invitation. Discovery runs only after the player opts in.
-// Keep the host's room alive across guest disconnects and mid-wave joins.
 import { $ } from './hud.js'
+import { InviteHost, capacity } from './party.js?v=six'
 
 const roomFromURL = () => location.hash.match(/^#match=([a-f0-9]{32})$/)?.[1]
 function newId() {
@@ -12,20 +11,25 @@ function newId() {
 export function setupInvite(net, game) {
   const button = $('invite'),
     field = $('roomLink'),
+    share = $('copyLink'),
     fresh = $('newInvite')
   const initial = button.innerHTML
   const engage = $('engage').querySelector('span')
   const engageLabel = engage.textContent
   let guestRoom = roomFromURL(),
     generation = 0,
+    retryJoin,
     heartbeat,
-    timeout
+    timeout,
+    count = 1
   const offline = location.protocol === 'file:'
   button.hidden = offline
   function show(text = '', link = '', canReplace = false) {
     engage.textContent = guestRoom && !net.link ? 'PLAY SOLO' : engageLabel
     $('roomInfo').hidden = offline || !text
     $('roomStatus').textContent = text
+    if (guestRoom) link = location.href
+    share.hidden = !link || (!guestRoom && !net.link)
     field.value = link
     field.hidden = !link
     fresh.hidden = !canReplace
@@ -40,10 +44,12 @@ export function setupInvite(net, game) {
   }
   function reset() {
     generation++
+    retryJoin = null
+    count = 1
     clearInterval(heartbeat)
     clearTimeout(timeout)
     label(guestRoom ? 'JOIN FRIEND' : '')
-    if (guestRoom) show('Join your friend, play solo or invite them back.', '', true)
+    if (guestRoom) show('Join up to six players. Anyone can share this link.', '', true)
     else show()
   }
   net.clearInvite = reset
@@ -63,20 +69,24 @@ export function setupInvite(net, game) {
     if (roomFromURL() !== guestRoom) location.reload()
   })
 
+  function status(message) {
+    const seats = net.link ? count + ' / ' + capacity + '   ·   ' : ''
+    $('roomStatus').textContent = seats + message
+  }
   async function copy() {
     const link = field.value
     if (!link) return
     try {
       await navigator.clipboard.writeText(link)
-      if (!net.link && field.value === link)
-        show('Link copied. Your friend can join mid-wave.', link, true)
+      if (field.value === link) status('Link copied. Anyone can share it.')
     } catch {
-      if (net.link || field.value !== link) return
-      show('Copy this link. Your friend can join mid-wave.', link, true)
+      if (field.value !== link) return
+      status('Copy the selected link to invite friends.')
       field.focus()
       field.select()
     }
   }
+  share.onclick = copy
 
   async function openRoom(restoreId) {
     const ticket = ++generation
@@ -84,7 +94,7 @@ export function setupInvite(net, game) {
     const guest = Boolean(guestRoom)
     const id = guestRoom || restoreId || newId()
     const shareURL = new URL(location.href)
-    shareURL.search = '?v=rematch'
+    shareURL.search = '?v=six'
     shareURL.hash = 'match=' + id
     const url = shareURL.href
     net.joining = true
@@ -95,112 +105,126 @@ export function setupInvite(net, game) {
       net.disconnect()
       show(text, '', guest)
     }
-    timeout = setTimeout(
-      () =>
-        fail(
-          guest
-            ? 'Host unavailable. Play solo, retry or invite them back.'
-            : 'Invite setup timed out. Check your connection and retry.',
-        ),
-      22000,
-    )
+    function armTimeout() {
+      clearTimeout(timeout)
+      timeout = setTimeout(
+        () =>
+          fail(
+            guest
+              ? 'Host unavailable. Play solo, retry or invite them back.'
+              : 'Invite setup timed out. Check your connection and retry.',
+          ),
+        22000,
+      )
+    }
+    armTimeout()
     try {
       const { joinRoom } = await import('./vendor/trystero.min.js')
       if (!current()) return
       const room = (net.room = joinRoom({ appId: 'jmrothberg-Doom_HTML', identity: 'none' }, id))
       const action = room.makeAction('game')
       const sendTo = (target, data) => action.send(data, { target }).catch(() => {})
-      let partner,
-        lastSeen = 0
-      function release() {
-        if (!current()) return
-        clearInterval(heartbeat)
-        net.releasePlayer()
-        partner = null
-        if (guest) {
-          net.disconnect()
-          show('Host left. Play solo or invite them back.', '', true)
-        } else {
-          label('COPY LINK')
-          show('Friend left. Reuse this link or create a new one.', url, true)
-        }
-        game.note('FRIEND LEFT   /   SOLO MODE')
+      let hostPeer, fullPeer, lastSeen
+      function roster(size) {
+        count = size
+        label(net.link ? 'LEAVE MATCH' : 'COPY LINK')
+        show('Invite up to five friends with this link.', url, !net.link)
+        if (net.link)
+          status(
+            count === capacity
+              ? 'Room full. Link works when a spot opens.'
+              : 'Share this link to bring friends in.',
+          )
       }
-      function connected(peerId) {
-        clearTimeout(timeout)
-        partner = peerId
-        net.link = { send: (data) => sendTo(peerId, data) }
-        net.host = !guest
-        net.connected = true
-        net.joining = false
-        net.waiting = guest
-        net.clock = 1
-        if (guest) net.place(game, 1)
-        label('LEAVE MATCH')
-        show('Friend connected. Press Engage when ready.')
-        net.send({ type: 'ready', playing: game.mode === 'play' })
-        lastSeen = performance.now()
-        heartbeat = setInterval(() => {
-          if (performance.now() - lastSeen > 20000) return release()
+      const host = guest ? null : new InviteHost(net, sendTo, roster)
+      function hostLeft() {
+        net.disconnect()
+        show('Host left. Play solo or invite friends back.', '', true)
+        game.note('HOST LEFT   /   SOLO MODE')
+      }
+      heartbeat = setInterval(() => {
+        const now = performance.now()
+        if (host) host.heartbeat(now)
+        else if (hostPeer) {
+          if (now - lastSeen > 20000) return hostLeft()
           net.send({ type: 'ping' })
-        }, 2500)
-      }
+        }
+      }, 2500)
       room.onPeerJoin(({ peerId }) => {
-        if (current() && guest) sendTo(peerId, { type: 'knock' })
+        if (current() && guest && !hostPeer) sendTo(peerId, { type: 'knock', id: net.id })
       })
       room.onPeerLeave(({ peerId }) => {
-        if (current() && peerId === partner) release()
+        if (!current()) return
+        if (host) host.remove(peerId)
+        else if (peerId === hostPeer || peerId === fullPeer) hostLeft()
       })
-      room.onError(({ code }) => {
-        if (current() && !partner && guest && code === 'peer-connect-failed')
-          fail('Direct connection blocked. Try another network or a fresh invite.')
-      })
+      // Discovery can connect guests to one another. A failed guest-to-guest
+      // connection says nothing about whether the host can be reached.
       action.onMessage((event, { peerId }) => {
         if (!current() || !event || typeof event !== 'object') return
-        if (!guest && event.type === 'knock') {
-          if (partner) {
-            sendTo(peerId, { type: 'full' })
+        if (host) return host.receive(peerId, event, performance.now())
+        if (!hostPeer) {
+          if (event.type === 'full') {
+            // Keep the discovery channel so a retry needs no second WebRTC
+            // handshake. There is no seat until the host sends a welcome.
+            clearTimeout(timeout)
+            fullPeer = peerId
+            net.joining = false
+            label('RETRY JOIN')
+            show('Room full (6/6). Retry later, play solo or host instead.', '', true)
+            retryJoin = () => {
+              retryJoin = null
+              net.joining = true
+              label('CANCEL')
+              show('Checking for an open spot…', '', true)
+              armTimeout()
+              sendTo(fullPeer, { type: 'knock', id: net.id })
+            }
             return
           }
-          sendTo(peerId, { type: 'welcome' })
-          connected(peerId)
+          if (event.type !== 'welcome') return
+          clearTimeout(timeout)
+          retryJoin = null
+          fullPeer = null
+          hostPeer = peerId
+          lastSeen = performance.now()
+          net.link = { send: (data) => sendTo(peerId, data) }
+          net.host = false
+          net.connected = true
+          net.joining = false
+          net.waiting = true
+          net.clock = 1
+          net.spot = event.spot || 1
+          net.place(game, net.spot)
+          roster(2)
+          net.send({ type: 'ready', playing: game.mode === 'play' })
           return
         }
-        if (guest && !partner) {
-          if (event.type === 'full')
-            fail('This match already has two players. Try again after one leaves.')
-          if (event.type === 'welcome') connected(peerId)
-          return
-        }
-        if (peerId !== partner) return
+        if (peerId !== hostPeer) return
         lastSeen = performance.now()
-        if (event.type === 'bye') return release()
-        if (event.type === 'ping') return
+        if (event.type === 'bye') return hostLeft()
+        if (event.type === 'roster') return roster(event.count)
         if (event.type === 'ready') {
-          net.peerReady(event)
-          if (event.ended)
-            show(
-              guest ? 'Waiting for the host to play again.' : 'Your friend can rejoin this round.',
-            )
-          else if (event.restart) show('New round ready. Your invite still works.')
-          else
-            show(
-              event.playing
-                ? 'Friend ready. Join the fight!'
-                : 'Friend connected. Join when ready.',
-            )
+          net.hostReady(event)
+          status(
+            event.playing
+              ? 'Join the fight or share this link.'
+              : 'Waiting for the host. Share this link.',
+          )
           return
         }
-        if (['welcome', 'left', 'join', 'knock', 'full'].includes(event.type)) return
-        if (!guest && (!net.guestPlaying || game.mode !== 'play')) return
-        net.receive(event)
+        if (event.type === 'state' || event.type === 'player') net.receive(event)
+        else if (
+          game.mode === 'play' &&
+          ['shot', 'damage', 'kill', 'supply', 'wave', 'victory'].includes(event.type)
+        )
+          net.receive(event)
       })
       if (!guest) {
         clearTimeout(timeout)
         net.joining = false
         rememberHost(id)
-        label('COPY LINK')
-        show('Your link stays active across rounds.', url, true)
+        roster(1)
         if (!restoreId) copy()
       }
     } catch {
@@ -208,12 +232,13 @@ export function setupInvite(net, game) {
     }
   }
   button.onclick = () => {
+    if (retryJoin) return retryJoin()
     if (net.link || net.joining) {
       rememberHost(null)
       net.disconnect()
       return
     }
-    if (!field.hidden) copy()
+    if (!guestRoom && !field.hidden) copy()
     else openRoom()
   }
   function exitInvitation() {
@@ -241,8 +266,11 @@ export function setupInvite(net, game) {
     },
     updateMenu(mode) {
       if (!net.room || mode === 'paused') return
-      if (net.host) show('Your invite stays active when you play again.', field.value, !net.link)
-      else show('You are still connected. Play again to rejoin.')
+      status(
+        net.host
+          ? 'Your invite stays active across rounds.'
+          : 'Still connected. Play again to rejoin.',
+      )
     },
   }
 }

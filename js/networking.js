@@ -5,6 +5,8 @@ export class NetworkManager {
     this.id = Math.random().toString(36).slice(2, 10)
     this.host = true
     this.connected = false
+    this.waiting = false
+    this.spot = 0
     this.clock = 0
   }
   // A round is transient. The invite, data channel and peer IDs belong to
@@ -19,7 +21,7 @@ export class NetworkManager {
   resetRound(game) {
     game.peers.clear()
     game.reset()
-    if (this.room && !this.host) this.place(game, 1)
+    if (this.room && !this.host) this.place(game, this.spot)
     this.clock = 1
   }
   connect(game, restart = false) {
@@ -52,21 +54,10 @@ export class NetworkManager {
       game.note('LINK LOST   /   SOLO MODE')
     }
   }
-  peerReady(event) {
-    const game = this.game
-    if (this.host) {
-      // A guest may sit out a round without holding up the host.
-      if (event.ended) {
-        game.peers.clear()
-        this.guestPlaying = false
-      } else if (event.playing) this.guestPlaying = true
-      this.waiting = Boolean(this.guestPlaying && !event.playing)
-      if (event.playing && game.mode === 'play') this.tick(1)
-    } else {
-      this.waiting = !event.playing
-      if (event.restart && event.playing) this.resetRound(game)
-    }
-    if (this.waiting) game.clearInput()
+  hostReady(event) {
+    this.waiting = !event.playing
+    if (event.restart && event.playing) this.resetRound(this.game)
+    if (this.waiting) this.game.clearInput()
   }
   receive(event) {
     const game = this.game
@@ -140,7 +131,7 @@ export class NetworkManager {
   }
   releasePlayer() {
     this.link = null
-    this.guestPlaying = false
+    this.spot = 0
     this.connected = false
     this.joining = false
     this.host = true
@@ -160,11 +151,19 @@ export class NetworkManager {
     if (!this.connected || this.clock < 0.049) return
     this.clock = 0
     const { player, monsters, bolts, pickups, wave, intermission } = this.game
-    this.send({ type: 'player', player })
-    if (this.host) this.send({ type: 'state', monsters, bolts, pickups, wave, intermission })
+    if (!this.room || !this.host) this.send({ type: 'player', player })
+    if (this.host) {
+      const state = { type: 'state', monsters, bolts, pickups, wave, intermission }
+      if (this.room) state.players = [player, ...this.game.peers.values()]
+      this.send(state)
+    }
   }
-  apply({ monsters, bolts, pickups, wave, intermission }) {
+  apply({ monsters, bolts, pickups, wave, intermission, players }) {
     const game = this.game
+    if (players) {
+      game.peers.clear()
+      for (const p of players) if (p.id !== this.id) game.peers.set(p.id, p)
+    }
     const old = new Map([...game.monsters, ...game.bolts].map((m) => [m.id, m]))
     for (const obj of [...monsters, ...bolts]) {
       const last = old.get(obj.id)

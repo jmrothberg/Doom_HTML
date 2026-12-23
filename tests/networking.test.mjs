@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { NetworkManager } from '../js/networking.js'
+import { InviteHost } from '../js/party.js'
 import { Game } from '../js/simulation.js'
 
 function player(host) {
@@ -17,25 +18,41 @@ function player(host) {
   return net
 }
 
-function pair() {
+function room() {
   const host = player(true)
-  const guest = player(false)
-  for (const [local, remote] of [
-    [host, guest],
-    [guest, host],
-  ]) {
-    local.connected = true
-    local.link = {
-      send(message) {
-        const event = structuredClone(message)
-        if (event.type === 'ready') remote.peerReady(event)
-        else remote.receive(event)
-      },
+  const clients = new Map()
+  const party = new InviteHost(
+    host,
+    (peerId, message) => {
+      const guest = clients.get(peerId)
+      const event = structuredClone(message)
+      if (event.type === 'welcome') {
+        guest.spot = event.spot
+        guest.place(guest.game, event.spot)
+        guest.connected = true
+      } else if (event.type === 'ready') guest.hostReady(event)
+      else if (event.type === 'roster') guest.count = event.count
+      else guest.receive(event)
+    },
+    () => {},
+  )
+  function join(peerId) {
+    const guest = player(false)
+    clients.set(peerId, guest)
+    guest.link = { send: (message) => party.receive(peerId, structuredClone(message), 0) }
+    guest.send({ type: 'knock', id: guest.id })
+    if (guest.connected) {
+      guest.connect(guest.game)
+      guest.tick(1)
     }
+    return guest
   }
-  guest.connect(guest.game)
-  guest.tick(1)
-  return { host, guest }
+  return { host, party, join }
+}
+
+function pair() {
+  const { host, join } = room()
+  return { host, guest: join('first') }
 }
 
 function restart(net) {
@@ -96,14 +113,69 @@ test('guest death lets the host continue and the guest rejoin the current wave',
   assert.equal(host.game.peers.get(guest.id).hp, 100)
 })
 
-test('a guest leaving while paused releases the host without closing the room', () => {
-  const { host, guest } = pair()
-  const room = host.room
-  guest.stopPlaying('paused')
-  assert.equal(host.waiting, true)
-  host.releasePlayer()
-  assert.equal(host.waiting, false)
-  assert.equal(host.room, room)
-  assert.equal(host.game.peers.size, 0)
+test('six unique seats survive rematches and the seventh guest can retry when one leaves', () => {
+  const { host, party, join } = room()
+  const guests = Array.from({ length: 5 }, (_, i) => join(i))
+  const waiting = join(5)
+  assert.equal(waiting.connected, false)
+  assert.equal(party.guests.size, 5)
+  assert.equal(new Set(guests.map((g) => g.spot)).size, 5)
+  host.tick(1)
+  for (const g of guests) {
+    assert.equal(g.count, 6)
+    assert.equal(g.game.peers.size, 5)
+    assert.equal(g.game.peers.has(g.id), false)
+  }
+  const spawns = guests.map((g) => [g.game.player.x, g.game.player.z])
+  restart(host)
+  assert.deepEqual(
+    guests.map((g) => [g.game.player.x, g.game.player.z]),
+    spawns,
+  )
+  for (const g of guests) g.tick(1)
+  guests[2].disconnect()
+  assert.equal(host.game.peers.size, 4)
+  assert.equal(guests[0].count, 5)
+  waiting.send({ type: 'knock', id: waiting.id })
+  assert.equal(waiting.connected, true)
+  assert.equal(waiting.spot, 3)
+  assert.equal(guests[0].count, 6)
+})
+
+test('pausing, dying or timing out affects only the corresponding guest', () => {
+  const { host, party, join } = room()
+  const a = join('a'),
+    b = join('b')
+  a.stopPlaying('paused')
+  assert.ok(!host.waiting)
+  assert.deepEqual([...host.game.peers.keys()], [b.id])
+  a.connect(a.game)
+  a.tick(1)
+  b.game.hurt(100)
+  assert.deepEqual([...host.game.peers.keys()], [a.id])
+  party.receive('a', { type: 'ping' }, 18000)
+  party.heartbeat(21000)
+  assert.equal(party.guests.size, 1)
+  assert.equal(host.game.peers.size, 1)
+  assert.equal(a.count, 2)
+  a.disconnect()
   assert.equal(host.link, null)
+  assert.ok(host.room)
+})
+
+test('guest shots are relayed once and only damage their target', () => {
+  const { host, join } = room()
+  const a = join('a'),
+    b = join('b'),
+    c = join('c')
+  const shots = []
+  for (const p of [host, a, b, c]) p.game.view.shot = () => shots.push(p)
+  const shot = { source: a.id, target: b.id, damage: 24 }
+  a.send({ ...shot, type: 'damage' })
+  a.send({ ...shot, type: 'shot', point: { x: 0, y: 1, z: -10 }, slot: 0 })
+  assert.equal(b.game.player.hp, 76)
+  assert.equal(host.game.player.hp, 100)
+  assert.equal(c.game.player.hp, 100)
+  assert.equal(shots.length, 3)
+  assert.equal(shots.includes(a), false)
 })

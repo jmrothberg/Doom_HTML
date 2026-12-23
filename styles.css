@@ -803,7 +803,22 @@ p {
   border: 1px solid #41929e;
   background: #030c16ed;
 }
+#linkRow #copyLink {
+  flex: none;
+  width: auto;
+  padding: 0 10px;
+  height: 34px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #031a28;
+  background: #65f0ff;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+#linkRow #copyLink:hover {
+  background: white;
+}
 #linkRow #newInvite {
+  flex: none;
   margin: auto;
   width: auto;
   height: 34px;

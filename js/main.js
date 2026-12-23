@@ -1,7 +1,7 @@
-import { setupInvite } from './invite.js?v=rematch'
+import { setupInvite } from './invite.js?v=six'
 import { makeView } from './view.js'
 import { Game } from './simulation.js'
-import { NetworkManager } from './networking.js?v=rematch'
+import { NetworkManager } from './networking.js?v=six'
 import { AudioBus } from './audio.js'
 import { $, hud } from './hud.js'
 

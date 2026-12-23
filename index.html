@@ -7,7 +7,7 @@
     <meta property="og:title" content="JMR's DOOM · invite playNOW!" />
     <meta
       property="og:description"
-      content="Drop into Sector 07. Join a friend mid-wave and fight the Siege Warden."
+      content="Drop into Sector 07. Share one invite with up to six players and fight the Siege Warden."
     />
     <meta
       property="og:image"
@@ -17,7 +17,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23ffc144' d='M2 5h44L24 44zm12 7 10 18 10-18z' fill-rule='evenodd'/%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="styles.css?v=rematch" />
+    <link rel="stylesheet" href="styles.css?v=six" />
   </head>
   <body>
     <canvas id="game" aria-label="JMR's DOOM, first-person multiplayer arena"></canvas>
@@ -81,6 +81,7 @@
           <div id="roomStatus" role="status"></div>
           <div id="linkRow">
             <input readonly hidden id="roomLink" aria-label="Friend invite link" />
+            <button id="copyLink" hidden>COPY LINK</button>
             <button id="newInvite" hidden>NEW LINK</button>
           </div>
         </div>
@@ -132,6 +133,6 @@
         <button id="restart">RESTART</button>
       </div>
     </section>
-    <script type="module" src="js/main.js?v=rematch"></script>
+    <script type="module" src="js/main.js?v=six"></script>
   </body>
 </html>

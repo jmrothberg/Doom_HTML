@@ -1,5 +1,5 @@
 import { $ } from './hud.js'
-import { InviteHost, capacity } from './party.js?v=six'
+import { InviteHost, capacity } from './party.js?v=beasts'
 
 const roomFromURL = () => location.hash.match(/^#match=([a-f0-9]{32})$/)?.[1]
 function newId() {
@@ -94,7 +94,7 @@ export function setupInvite(net, game) {
     const guest = Boolean(guestRoom)
     const id = guestRoom || restoreId || newId()
     const shareURL = new URL(location.href)
-    shareURL.search = '?v=six'
+    shareURL.search = '?v=beasts'
     shareURL.hash = 'match=' + id
     const url = shareURL.href
     net.joining = true

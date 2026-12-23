@@ -86,6 +86,23 @@ export class AudioBus {
         voice('noise', 3300, 73, 1.37, 0.91)
         voice('sine', 114, 32, 1, 0.74)
         break
+      case 'snarl':
+      case 'death': {
+        const dying = name === 'death'
+        for (let i = 0; i < 6; i++) {
+          const base = (dying ? 121 : 66) + 15 * Math.sin(i * .92)
+          voice('sawtooth', base, dying ? 33 : 97, .11, .26, i * .067)
+          voice('noise', 1270, dying ? 111 : 338, .48, .34, i * .067)
+        }
+        voice('sine', 83, 28, .66, .68)
+        voice('noise', 3660, 470, .54, .25, dying ? .44 : .54)
+        break
+      }
+      case 'hiss':
+        voice('noise', 3200, 10400, .31, .66)
+        voice('triangle', 329, 1420, .13, .52, .13)
+        voice('noise', 4300, 234, .44, .31, .71)
+        break
       case 'enemy':
         voice('triangle', 760, 128, 0.36, 0.45)
         break

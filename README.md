@@ -2,7 +2,7 @@
 
 **[Play JMR's DOOM in your browser](https://jmrothberg.github.io/Doom_HTML/)** · [Download the offline solo game](https://github.com/jmrothberg/Doom_HTML/raw/refs/heads/main/JMR%27s%20DOOM.html)
 
-Fight through five waves of drones in Sector 07 and take down the Siege Warden. Play solo or invite up to five friends. The browser handles the game, including the 3D graphics, sound and enemy simulation.
+Fight through five waves of monsters and drones in Sector 07 and take down the Siege Warden. Play solo or invite up to five friends. The browser handles the game, including the 3D graphics, sound and enemy simulation.
 
 ![JMR's DOOM gameplay](JMR%27s%20DOOM-preview.jpg)
 
@@ -44,7 +44,11 @@ Invites use [Trystero](https://github.com/dmotz/trystero) with public Nostr rela
 
 ## Survive the waves
 
-Aim at the red core for double damage. Use the Kestrel AR for bursts, the Viper 9 when you run low on ammo, and the Arc Cannon against groups. The Viper has unlimited reserve ammunition but still needs reloading. Sidestep incoming shots or take cover behind crates. Green cases restore health. Amber cases replenish ammunition.
+- **Riftmaw** rushes on foot. When its jaws open and its claws spread, sidestep the swipe. Keep some distance so it can’t trap you against a wall.
+- **Hollowwing** circles overhead. Listen for the hiss, then move away from the line of green acid.
+- **Drones and the Siege Warden** fire red projectiles. Watch for the Warden’s three-shot spread in wave five.
+
+Headshots on monsters and hits to a drone’s red core deal double damage. Use the Kestrel AR for bursts, the Viper 9 when you run low on ammo, and the Arc Cannon against groups. The Viper has unlimited reserve ammunition but still needs reloading. Sidestep incoming shots or take cover behind crates. Green cases restore health. Amber cases replenish ammunition.
 
 ## GitHub Pages
 
@@ -65,6 +69,8 @@ python3 -m venv .venv
 Open [localhost on port 8000](http://localhost:8000) or use the host computer’s LAN address on other devices. Select **Engage** directly to share the LAN session. The relay uses port 8765 and trusts clients. Use it on a private network. Pausing leaves the LAN session. The next active browser takes over if the host disconnects.
 
 ## Artwork and libraries
+
+The editable Riftmaw and Hollowwing models are in `tools/Bestiary.blend`. Run `blender -b --factory-startup -P tools/beasts.py` to rebuild the bestiary and its two meshes. The Blender objects carry joint numbers used by `js/beasts.js` to animate wings, footsteps, jaws, attacks, flinches and falls in the browser.
 
 The arena is constructed in `js/arena.js`. The editable source for weapons, enemies and supplies is `tools/JMR's DOOM.blend`. Run `blender -b --factory-startup -P tools/forge.py` to regenerate the Blender scene and meshes. Save any manual edits separately first because regeneration overwrites both. Tested in Blender 5.3.1.
 

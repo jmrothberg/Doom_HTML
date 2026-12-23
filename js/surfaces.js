@@ -99,17 +99,30 @@ function shadeMap() {
 
 const vertex = `
 attribute vec4 tint;
+#ifdef BEAST
+  attribute float joint;
+  uniform mat4 bones[16];
+  varying vec3 skinPos;
+#endif
 varying vec4 base;
 varying vec3 pos, norm;
 void main(){
   base=tint;
-  norm=normalize(mat3(modelMatrix)*normal);
-  pos=(modelMatrix*vec4(position,1.)).xyz;
+  mat4 pose=modelMatrix;
+  #ifdef BEAST
+    skinPos=position;
+    pose*=bones[int(joint)];
+  #endif
+  norm=normalize(mat3(pose)*normal);
+  pos=(pose*vec4(position,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
 }`
 
 const fragment = `
 uniform sampler2D noiseTex, shadows, mirror;
+#ifdef BEAST
+  varying vec3 skinPos;
+#endif
 uniform vec2 resolution;
 uniform float flash, time, hurt;
 uniform vec3 muzzle, blast, blastColor;
@@ -125,6 +138,10 @@ void main(){
   float d=length(v);
   v=normalize(v);
   vec2 uv=abs(n.y)>.6?pos.xz:(abs(n.z)>.6?pos.xy:pos.zy);
+  #ifdef BEAST
+    uv=skinPos.xy+vec2(.34,.6)*skinPos.z;
+    if(!gl_FrontFacing)n=-n;
+  #endif
   #ifdef GUN
     uv*=.26;
   #endif
@@ -208,6 +225,16 @@ void main(){
       #endif
     #endif
   #endif
+  #ifdef BEAST
+    vec3 grainMap=texture2D(noiseTex,uv*.85).rgb;
+    float vein=texture2D(noiseTex,uv*.37+grainMap.rb*.064).r;
+    color*=.71+.31*grainMap.g+.19*grainMap.r;
+    color*=mix(vec3(1.),vec3(.71,.53,.53),1.-smoothstep(.01,.073,abs(vein-.51)));
+    n=normalize(n+(grainMap-.5)*.29);
+    light+=vec3(.41,.205,.14)*max(0.,dot(v,n));
+    spec*=.36;
+    spec+=vec3(1.,.68,.52)*pow(max(0.,dot(reflect(-v,n),normalize(v+vec3(.3,.8,.0)))),19.)*.23;
+  #endif
   vec3 outColor=(color*(1.+weather)*light+spec)*ao;
   outColor=pow(max(vec3(0.),outColor),vec3(1.13));
   if(base.a>.998)outColor=base.rgb*1.28;
@@ -239,6 +266,14 @@ export function surfaces(mirror) {
     world: material(),
     ground: material({ FLOOR: 1 }),
     actor: material({ ACTOR: 1 }),
+    beast: (bones) =>
+      new T.ShaderMaterial({
+        uniforms: { ...uniforms, bones: { value: bones } },
+        vertexShader: vertex,
+        fragmentShader: fragment,
+        side: T.DoubleSide,
+        defines: { ACTOR: 1, BEAST: 1 },
+      }),
     gun: material({ GUN: 1 }),
   }
 }

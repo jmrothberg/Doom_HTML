@@ -83,7 +83,9 @@ test('all five waves can reach a stationary marksman and end in victory', () => 
         wave = g.wave
         for (const m of g.monsters)
           for (const b of cover) {
-            assert.ok(Math.abs(m.x - b.x) >= b.w / 2 + 0.65 || Math.abs(m.z - b.z) >= b.d / 2 + 0.65)
+            assert.ok(
+              Math.abs(m.x - b.x) >= b.w / 2 + 0.65 || Math.abs(m.z - b.z) >= b.d / 2 + 0.65,
+            )
           }
       }
       const m = g.monsters
@@ -102,4 +104,52 @@ test('all five waves can reach a stationary marksman and end in victory', () => 
   } finally {
     Math.random = original
   }
+})
+
+test('Riftmaw commits to its swipe and a sidestep avoids the hit', () => {
+  for (const dodge of [true, false]) {
+    const g = game()
+    const m = g.monsters.find((m) => m.kind === 4)
+    g.monsters = [m]
+    Object.assign(m, { x: 0, z: g.player.z - 1.8, cd: 0 })
+    tick(g, 1)
+    assert.ok(m.wind > 0.5)
+    if (dodge) g.keys.add('KeyA')
+    tick(g, 49)
+    assert.equal(g.player.hp, 100)
+    tick(g, 5)
+    assert.ok(m.strike > 0)
+    assert.equal(g.player.hp, dodge ? 100 : 86)
+    assert.equal(g.bolts.length, 0)
+  }
+})
+
+test('Hollowwing telegraphs acid fire and the projectile hits a stationary player', () => {
+  const g = game()
+  const m = g.monsters.find((m) => m.kind === 5)
+  g.monsters = [m]
+  Object.assign(m, { x: 0, z: g.player.z - 7, cd: 0 })
+  tick(g, 60)
+  assert.ok(m.wind > 0)
+  assert.equal(g.bolts.length, 0)
+  tick(g, 13)
+  assert.equal(g.bolts.length, 1)
+  assert.ok(g.bolts[0].acid)
+  tick(g, 90)
+  assert.equal(g.player.hp, 88)
+})
+
+test('monsters take critical headshots and normal torso damage', () => {
+  const g = game()
+  const m = g.monsters.find((m) => m.kind === 4)
+  g.monsters = [m]
+  Object.assign(m, { x: 0, z: g.player.z - 5, face: 0 })
+  g.player.pitch = Math.atan2(m.y + 0.44 - g.player.y, 5 - 0.38)
+  g.shoot()
+  assert.equal(m.max - m.hp, 48)
+  g.cool = 0
+  g.recoil = 0
+  g.player.pitch = Math.atan2(m.y - g.player.y, 5)
+  g.shoot()
+  assert.equal(m.max - m.hp, 72)
 })

@@ -1,8 +1,8 @@
-import { setupInvite } from './invite.js?v=six'
-import { makeView } from './view.js'
-import { Game } from './simulation.js'
-import { NetworkManager } from './networking.js?v=six'
-import { AudioBus } from './audio.js'
+import { setupInvite } from './invite.js?v=beasts'
+import { makeView } from './view.js?v=beasts'
+import { Game } from './simulation.js?v=beasts'
+import { NetworkManager } from './networking.js?v=beasts'
+import { AudioBus } from './audio.js?v=beasts'
 import { $, hud } from './hud.js'
 
 const canvas = $('game'),

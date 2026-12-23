@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.min.js'
 import { guns } from './constants.js'
-import { surfaces, haloMap, paint } from './surfaces.js'
+import { surfaces, haloMap, paint } from './surfaces.js?v=beasts'
 import { atmosphere } from './atmosphere.js'
 import { arena } from './arena.js'
-import { loadMeshes } from './assetLoader.js'
+import { loadMeshes } from './assetLoader.js?v=beasts'
+import { beast } from './beasts.js?v=beasts'
 
 const temp = new T.Vector3()
 const lerp = T.MathUtils.lerp
@@ -181,6 +182,13 @@ class View {
     }
     for (const m of [...game.monsters, ...game.peers.values()]) {
       if (m.hp <= 0 || m.idle) continue
+      if (m.kind === 4 || m.kind === 5) {
+        const actor = touch(m.id, () => beast(this, m))
+        actor.roundId = game.roundId
+        actor.enemy = m
+        actor.pose(m, game)
+        continue
+      }
       const player = !m.kind
       const g = touch(m.id, () => this.drone(m, player))
       g.position.set(m.x, m.y, m.z)
@@ -208,9 +216,9 @@ class View {
     }
     for (const m of game.bolts) {
       const g = touch(m.id, () => {
-        const core = new T.Mesh(this.orb, this.lit(0xffef93))
+        const core = new T.Mesh(this.orb, this.lit(m.acid ? 0xc8ff79 : 0xffef93))
         core.scale.set(0.17, 0.17, 0.17)
-        this.glow(0, 0, 0, 0xff3307, 13, 13, 1.6, core)
+        this.glow(0, 0, 0, m.acid ? 0x84ff0d : 0xff3307, 13, 13, 1.6, core)
         this.world.add(core)
         return core
       })
@@ -219,6 +227,17 @@ class View {
     }
     for (const [id, g] of this.units)
       if (!seen.has(id)) {
+        if (g.pose) {
+          // Retain the last pose for the death animation, even on guests
+          // where the host has already removed this enemy from snapshots.
+          g.fellAt ??= t
+          const death = (t - g.fellAt) / 1.12
+          if (death >= 0 && death < 1 && g.roundId === game.roundId && game.mode === 'play') {
+            g.pose(g.enemy, game, death)
+            continue
+          }
+          g.material.dispose()
+        }
         this.world.remove(g)
         if (g.shadow) {
           this.world.remove(g.shadow)
@@ -285,7 +304,9 @@ class View {
     this.fx.push({ obj: light, life: big ? 0.35 : 0.11, max: big ? 0.35 : 0.11 })
     const u = this.mat.uniforms
     u.blast.value.copy(p)
-    u.blastColor.value.set(...(arc ? [0.2, 0.86, 1] : [1, 0.32, 0.05])).multiplyScalar(big ? 2 : 0.6)
+    u.blastColor.value
+      .set(...(arc ? [0.2, 0.86, 1] : [1, 0.32, 0.05]))
+      .multiplyScalar(big ? 2 : 0.6)
     for (let i = 0; i < (big ? 41 : 8); i++) {
       const obj = new T.Mesh(this.sparks, this.lit(i % 3 ? col : 0xffedb1))
       const v = new T.Vector3().randomDirection().multiplyScalar(1 + Math.random() * (big ? 8 : 5))
@@ -389,7 +410,11 @@ class View {
     this.roll = lerp(this.roll, -g.strafe * 0.036, 1 - Math.exp(-dt * 9))
     cam.fov = 68 + g.run * 6 - g.focus * 19 + Math.max(0, 1.1 - cam.aspect) * 20
     cam.updateProjectionMatrix()
-    cam.position.set(p.x, p.y + 0.032 * this.walk * Math.sin(this.bob) + 0.012 * Math.sin(t * 2.5), p.z)
+    cam.position.set(
+      p.x,
+      p.y + 0.032 * this.walk * Math.sin(this.bob) + 0.012 * Math.sin(t * 2.5),
+      p.z,
+    )
     cam.rotation.set(
       p.pitch + g.recoil * 0.016,
       p.face,

@@ -1,184 +1,152 @@
-class NetworkManager {
-    constructor(game, isServer) {
-        this.game = game;
-        this.isServer = isServer;
-        this.socket = null;
-        this.connected = false;
-        this.initialMapSent = false;
-        this.reconnectAttempts = 0;
-        this.maxReconnectAttempts = 3;
-        this.playerId = Math.random().toString(36).substr(2, 6);
-        this.updateCounter = 0;
-        this.updateFrequency = 3;  // Only send every 3rd frame
+// The first active client simulates the encounter. The relay elects the next
+// active client on pause or disconnect. Offline play uses the same simulation.
+export class NetworkManager {
+  constructor() {
+    this.id = Math.random().toString(36).slice(2, 10)
+    this.host = true
+    this.connected = false
+    this.clock = 0
+  }
+  connect(game) {
+    this.game = game
+    if (this.peer) {
+      this.send({ type: 'ready', playing: true })
+      return
     }
-
-    /**
-     * Initialize and connect the WebSocket.
-     * @param {string} url - The WebSocket server URL (e.g., "ws://your-server-address:8765")
-     */
-    init(url) {
-        console.log("Initializing NetworkManager with URL:", url);
-        this.connectToServer(url);
+    // The optional Python LAN server serves HTTP on 8000. A static
+    // GitHub Pages visit has no relay and plays solo by default.
+    if (location.protocol !== 'http:' || location.port !== '8000') return
+    const url = 'ws://' + location.hostname + ':8765'
+    let socket
+    try {
+      socket = new WebSocket(url)
+    } catch {
+      return
     }
-
-    connectToServer(url) {
-        try {
-            console.log("Attempting to connect to WebSocket server...");
-            this.socket = new WebSocket(url);
-
-            this.socket.onopen = () => {
-                console.log("WebSocket connection established successfully");
-                this.connected = true;
-                
-                // Send join message with unique ID
-                this.socket.send(JSON.stringify({
-                    type: "join",
-                    playerId: this.playerId
-                }));
-            };
-
-            this.socket.onmessage = (event) => {
-                try {
-                    const data = JSON.parse(event.data);
-                    // Comment out or remove this debug log:
-                    // console.log("Received data type:", data.type || "update");
-                    
-                    switch(data.type) {
-                        case "request_map":
-                            console.log("We're first! Sending our map...");
-                            this.socket.send(JSON.stringify({
-                                type: "init",
-                                map: this.game.map,
-                                powerups: this.game.powerUps,
-                                monsters: this.game.monsters
-                            }));
-                            break;
-
-                        case "init":
-                            console.log("Received existing map from server");
-                            this.game.updateMap(data.map);
-                            this.game.powerUps = data.powerups;
-                            if (data.monsters) {
-                                this.game.monsters = data.monsters;
-                            }
-                            break;
-
-                        case "player_hit":
-                            if (data.targetId === this.playerId) {
-                                this.game.handlePlayerHit(data.damage);
-                            }
-                            break;
-
-                        case "player_disconnect":
-                            this.game.otherPlayers.delete(data.playerId);
-                            break;
-
-                        default:
-                            if (data.player && data.player.id !== this.playerId) {
-                                this.game.otherPlayers.set(data.player.id, {
-                                    ...data.player,
-                                    health: data.player.health || 100  // Ensure health is preserved
-                                });
-                            }
-                            if (data.monsters) {
-                                data.monsters = data.monsters.map((networkMonster, i) => {
-                                    const localMonster = this.game.monsters[i] || {};
-                                    return {
-                                        x: networkMonster.x,
-                                        y: networkMonster.y,
-                                        health: networkMonster.health,
-                                        spriteIndex: networkMonster.spriteIndex,
-                                        speed: networkMonster.speed || 0.03,
-                                        angle: networkMonster.angle || 0,
-                                        shootCooldown: (localMonster.shootCooldown !== undefined) ? localMonster.shootCooldown : 0,
-                                        color: networkMonster.color || ['#FF0000', '#8B4513', '#FFD700'][networkMonster.spriteIndex],
-                                        animState: networkMonster.animState ?? localMonster.animState,
-                                        animFrameIndex: networkMonster.animFrameIndex ?? localMonster.animFrameIndex,
-                                        animTime: networkMonster.animTime ?? localMonster.animTime,
-                                        pendingRemove: networkMonster.pendingRemove,
-                                        lastX: localMonster.lastX,
-                                        lastY: localMonster.lastY,
-                                        _movedCache: localMonster._movedCache
-                                    };
-                                });
-                                this.game.monsters = data.monsters;
-                            }
-                            if (data.powerups) this.game.powerUps = data.powerups;
-                    }
-                } catch (error) {
-                    console.error("Error processing received message:", error);  // Keep error logs
-                }
-            };
-
-            this.socket.onerror = (error) => {
-                console.error("WebSocket error occurred:", error);
-                this.connected = false;
-            };
-
-            this.socket.onclose = () => {
-                console.log("WebSocket connection closed");
-                this.connected = false;
-            };
-
-        } catch (error) {
-            console.error("Error creating WebSocket connection:", error);
+    this.socket = socket
+    socket.onopen = () => this.send({ type: 'join', id: this.id })
+    socket.onmessage = (e) => {
+      if (socket !== this.socket) return
+      const event = JSON.parse(e.data)
+      this.receive(event)
+    }
+    socket.onclose = () => {
+      if (socket !== this.socket) return
+      this.disconnect()
+      game.note('LINK LOST   /   SOLO MODE')
+    }
+  }
+  receive(event) {
+    const game = this.game
+    switch (event.type) {
+      case 'welcome':
+        this.connected = true
+        this.host = event.host === this.id
+        if (!this.host) {
+          if (event.state) this.apply(event.state)
+          this.place(game, event.spot)
         }
+        this.clock = 1
+        break
+      case 'left':
+        game.peers.delete(event.id)
+        this.host = event.host === this.id
+        break
+      case 'player':
+        game.peers.set(event.player.id, event.player)
+        break
+      case 'state':
+        if (!this.host) this.apply(event)
+        break
+      case 'shot':
+        game.view.shot(game.peers.get(event.source), event.point, event.slot)
+        game.audio.play(
+          ['rifle', 'sidearm', 'arc'][event.slot],
+          game.peers.get(event.source),
+          game.player,
+        )
+        if (this.host) game.resolve(event)
+        break
+      case 'damage':
+        if (event.target === this.id) game.hurt(event.damage, event.source, event.angle)
+        break
+      case 'kill':
+        game.reward(event)
+        break
+      case 'supply':
+        if (event.target === this.id) game.collect(event.kind)
+        break
+      case 'wave':
+        game.restock()
+        break
+      case 'victory':
+        game.finish(true)
+        break
     }
-
-    /**
-     * Called regularly (for example, in your game loop) to send out key state data.
-     * Sends this game data:
-     *   - Local player { id, x, y }
-     *   - Array of monsters: each with { x, y, type }
-     *   - Array of power-ups: each with { x, y, type }
-     */
-    update() {
-        if (this.connected && this.socket && this.socket.readyState === WebSocket.OPEN) {
-            // Only send update every nth frame
-            this.updateCounter++;
-            if (this.updateCounter % this.updateFrequency === 0) {
-                const outgoingData = {
-                    player: {
-                        id: this.playerId,
-                        x: this.game.playerX,
-                        y: this.game.playerY,
-                        angle: this.game.playerAngle,
-                        health: this.game.playerHealth,
-                        ammo: this.game.playerAmmo,
-                        score: this.game.playerScore,
-                        weapon: this.game.weapons[this.game.currentWeapon]
-                    },
-                    monsters: this.game.monsters,
-                    powerups: this.game.powerUps
-                };
-                this.socket.send(JSON.stringify(outgoingData));
-            }
-        }
+  }
+  place(game, n) {
+    const [x, z] = [
+      [0, 13.5],
+      [0, -14],
+      [-10, 9],
+      [10, -3],
+      [-9, -11],
+      [10, 16],
+    ][n % 6]
+    Object.assign(game.player, { x, z, face: Math.atan2(x, z), pitch: 0 })
+  }
+  disconnect() {
+    if (this.link?.open) this.send({ type: 'bye' })
+    this.clearInvite?.()
+    const peer = this.peer
+    this.peer = null
+    this.link = null
+    this.waiting = false
+    peer?.destroy()
+    const old = this.socket
+    this.socket = null
+    this.connected = false
+    this.host = true
+    this.game?.peers.clear()
+    old?.close()
+  }
+  send(event) {
+    if (this.link?.open) {
+      this.link.send(event)
+      return
     }
-
-    // Add new method for player hits
-    sendPlayerHit(targetPlayerId, damage) {
-        if (this.connected && this.socket && this.socket.readyState === WebSocket.OPEN) {
-            const hitData = {
-                type: "player_hit",
-                targetId: targetPlayerId,
-                damage: damage,
-                sourceId: this.playerId
-            };
-            this.socket.send(JSON.stringify(hitData));
-        }
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event))
+  }
+  tick(dt) {
+    this.clock += dt
+    if (!this.connected || this.clock < 0.049) return
+    this.clock = 0
+    const { player, monsters, bolts, pickups, wave, intermission } = this.game
+    this.send({ type: 'player', player })
+    if (this.host) this.send({ type: 'state', monsters, bolts, pickups, wave, intermission })
+  }
+  apply({ monsters, bolts, pickups, wave, intermission }) {
+    const game = this.game
+    const old = new Map([...game.monsters, ...game.bolts].map((m) => [m.id, m]))
+    for (const obj of [...monsters, ...bolts]) {
+      const last = old.get(obj.id)
+      if (!last) continue
+      obj.tx = obj.x
+      obj.ty = obj.y
+      obj.tz = obj.z
+      obj.x = last.x
+      obj.y = last.y
+      obj.z = last.z
     }
-
-    // Add new method for immediate powerup updates
-    sendPowerUpUpdate() {
-        if (this.connected && this.socket && this.socket.readyState === WebSocket.OPEN) {
-            const powerUpData = {
-                type: "powerup_update",
-                powerups: this.game.powerUps
-            };
-            this.socket.send(JSON.stringify(powerUpData));
-        }
+    Object.assign(game, { monsters, bolts, pickups, wave, intermission })
+  }
+  interpolate(dt) {
+    for (const m of [...this.game.monsters, ...this.game.bolts]) {
+      if (m.tx === undefined) continue
+      const k = 1 - Math.exp(-dt * 33)
+      m.x += (m.tx - m.x) * k
+      m.y += (m.ty - m.y) * k
+      m.z += (m.tz - m.z) * k
     }
+  }
 }
-
-export { NetworkManager }; 

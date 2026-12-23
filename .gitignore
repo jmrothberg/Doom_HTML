@@ -1,6 +1,13 @@
+.DS_Store
 .venv/
 __pycache__/
+node_modules/
+*.blend1
+Original-game.zip
+*.log
 *.pyc
-.DS_Store
 *.swp
 *.swo
+# Unused legacy art from the pre-Git local copy
+/assets/*.png
+/assets/*.wav

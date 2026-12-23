@@ -1,35 +1,118 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>JMR's DOOM Game</title>
-    <link rel="icon" type="image/png" href="assets/weapons/hud_atlas/pistol_0.png">
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div id="gameContainer">
-        <div id="gameTitle">JMR's Multiplayer DOOM</div>
-        <canvas id="gameCanvas"></canvas>
-        <div id="hud"></div>
-        <!-- Added mobile controls for iPhones and iPads -->
-        <div id="mobileControls">
-            <div id="dpad">
-                <button id="btn-up" class="controlButton">↑</button>
-                <div id="horizontal-buttons">
-                    <button id="btn-left" class="controlButton">←</button>
-                    <button id="btn-right" class="controlButton">→</button>
-                </div>
-                <button id="btn-down" class="controlButton">↓</button>
-            </div>
-            <button id="btn-shoot" class="controlButton shootButton">Shoot</button>
-            <button id="btn-weapon" class="controlButton">Weapon</button>
-            <div id="gameOverControls" style="display: none;">
-                <button id="btn-restart" class="controlButton">Restart</button>
-                <button id="btn-exit" class="controlButton">Exit</button>
-            </div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>JMR's DOOM</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23ffc144' d='M2 5h44L24 44zm12 7 10 18 10-18z' fill-rule='evenodd'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="JMR's DOOM, first-person multiplayer arena"></canvas>
+    <div id="shade"></div>
+    <div id="wound"></div>
+    <div id="loading">JMR's DOOM <small>Loading sector 07…</small></div>
+    <main id="hud" hidden>
+      <header>
+        <div class="wave">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="currentColor">
+            <path d="M0 5h40L20 39 8 19h8l4 7 8-14H4zM7 14h17l-3 5H10z" />
+          </svg>
+          <div>WAVE <b id="wave">01</b> <span>/ 05</span></div>
         </div>
-    </div>
-    <!-- Import the main.js module that sets up the game after assets load -->
-    <script type="module" src="./js/main.js"></script>
-</body>
-</html> 
+        <div class="stats">
+          <i></i><span id="count">05</span> HOSTILES <em></em><span id="score">000000</span> PTS
+        </div>
+        <div id="network"></div>
+      </header>
+      <canvas id="compass" width="780" height="108"></canvas>
+      <canvas id="radar" width="340" height="340"></canvas>
+      <div id="tools">
+        <button id="sound" title="Sound (M)" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14" />
+            <path class="silent" d="M16 9l6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button id="pause" title="Pause and controls (P)" aria-label="Pause and controls">
+          <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14" /></svg>
+        </button>
+      </div>
+      <div id="reticle"><i></i><i></i><i></i><i></i></div>
+      <div id="hitmark"></div>
+      <div id="direction"></div>
+      <div id="boss" hidden>
+        SIEGE WARDEN
+        <div><i></i></div>
+      </div>
+      <div id="notice"></div>
+      <div id="status"></div>
+      <div id="health">
+        <div class="readout">
+          <svg viewBox="0 0 32 32" fill="currentColor">
+            <path d="M11 1h10v10h10v10H21v10H11V21H1V11h10z" /></svg
+          ><strong id="hp">100</strong><span>HEALTH</span>
+        </div>
+        <div class="track"><div id="life"></div></div>
+      </div>
+      <div id="weapon">
+        <div class="readout">
+          <div id="name">KESTREL AR</div>
+          <strong id="rounds">32</strong><span>/</span><b id="reserve">160</b>
+        </div>
+        <div class="track"><div id="mag"></div></div>
+      </div>
+      <section id="start">
+        <div id="gameTitle">JMR's DOOM</div>
+        <div id="roomStatus" aria-live="polite"></div>
+        <input readonly hidden id="roomLink" aria-label="Friend invite link" />
+        <div id="actions">
+          <button id="engage">
+            <svg viewBox="0 0 24 28">
+              <rect x="4" y="2" width="16" height="24" rx="8" />
+              <path d="M12 7v5" /></svg
+            ><span>CLICK TO ENGAGE</span>
+          </button>
+          <button id="invite" title="Connect directly to one friend via PeerJS">INVITE FRIEND</button>
+        </div>
+        <div id="guide">
+          <kbd>WASD</kbd> Move <kbd>Shift</kbd> Sprint <kbd>R</kbd> Reload <kbd>1–3</kbd> Weapons
+        </div>
+      </section>
+      <div id="touch">
+        <div id="stick"><div></div></div>
+        <button id="fire" aria-label="Fire">
+          <svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="10" />
+            <path d="M16 1v9m0 12v9M1 16h9m12 0h9" />
+          </svg>
+        </button>
+        <button id="cycle">SWAP</button><button id="load">R</button><button id="zoom">AIM</button>
+      </div>
+    </main>
+    <section id="menu" hidden>
+      <div id="panel">
+        <small>JMR's DOOM</small>
+        <h1 id="heading">PAUSED</h1>
+        <div id="result"></div>
+        <button id="leave" hidden>LEAVE MATCH</button>
+        <div class="help">
+          <span>Move / Sprint</span><b>WASD / SHIFT</b> <span>Fire / Aim</span><b>MOUSE 1 / 2</b>
+          <span>Weapons / Reload</span><b>1 – 3 / R</b> <span>Turn / Look up or down</span
+          ><b>← → / I K</b> <span>Pause / Sound</span><b>P / M</b>
+        </div>
+        <p>
+          Survive five waves. Aim for the glowing cores. Green crates restore health and gold crates
+          refill ammo.
+        </p>
+        <button id="resume">RESUME</button>
+        <button id="restart">RESTART</button>
+      </div>
+    </section>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

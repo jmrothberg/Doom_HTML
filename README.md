@@ -1,64 +1,61 @@
 # JMR's DOOM
 
-**[Play JMR's DOOM in your browser](https://jmrothberg.github.io/Doom_HTML/)** · [Download the offline solo game](https://github.com/jmrothberg/Doom_HTML/raw/refs/heads/main/JMR%27s%20DOOM.html)
+## [▶ Play JMR's DOOM now](https://jmrothberg.github.io/Doom_HTML/)
 
-Fight through five waves of monsters and drones in Sector 07 and take down the Siege Warden. Play solo or invite up to five friends. The browser handles the game, including the 3D graphics, sound and enemy simulation.
+**[https://jmrothberg.github.io/Doom_HTML/](https://jmrothberg.github.io/Doom_HTML/)** · [Download offline solo](https://github.com/jmrothberg/Doom_HTML/raw/refs/heads/main/JMR%27s%20DOOM.html) · [More games on JMR Play](https://jmrothberg.github.io/)
 
-![JMR's DOOM gameplay](JMR%27s%20DOOM-preview.jpg)
+Survive five waves of monsters and drones in Sector 07 and defeat the Siege Warden. Play solo or with up to five friends in a WebGL 2 browser. No account, installation or Python required.
 
-## Play without Python
+Select **Click to Engage** or **Tap to Engage** to start solo. For offline play, open the downloaded `JMR's DOOM.html`.
 
-**On the web** — Open [the game](https://jmrothberg.github.io/Doom_HTML/) in a WebGL 2 browser and select **Click to Engage** or **Tap to Engage**. No account or installation is required.
+[![Play JMR's DOOM — Riftmaw and Hollowwing in Sector 07](JMR%27s%20DOOM-preview.jpg)](https://jmrothberg.github.io/Doom_HTML/)
 
-**Offline** — Double-click the standalone file `JMR's DOOM.html` for solo play. It includes the models, fonts and game code. Opening the development file `index.html` directly from disk will not load the game.
+## Invite friends
 
-## Play with up to six people
+The public link opens the game. **To play together, share the room link.**
 
-1. Select **invite playNOW!** on the start screen or press **P** during a game to create a room. Send the copied link to as many people as you like.
-2. Everyone uses the **same link**. Select **Join Friend**, then **Engage**. Late arrivals join the current wave with the surviving enemies and remaining supplies.
-3. **Anyone can forward the invite.** Use **Copy Link** before joining or from the pause menu. If the browser blocks clipboard access, copy the selected address manually.
+1. **Host** — Select **invite playNOW!** at the start or in the pause menu. Send the copied link, including `#match=…`, and keep the host tab open.
+2. **Join** — Open the invite, select **Join Friend**, then **Engage**. You can join mid-wave. Anyone can forward the same invite using **Copy Link**.
+3. **Play again** — The link survives deaths, restarts and same-tab reloads. Active guests join the host’s next round automatically. Fallen guests can select **Play Again** to rejoin.
 
-The room holds one host and five guests. Connected players keep their spots through pauses and deaths. If the room fills up, choose **Retry Join** when someone leaves. **Play Solo** and **Host Instead** are also available.
+Cyan markers identify other players. Friendly fire is on. Guests can pause without stopping the fight. A host pause freezes it for everyone. Closing the host tab or leaving as host ends the room. **New Link** replaces the invite when no guests are connected.
 
-**Keep the same invite** — Keep your host tab open. Your link works across deaths, **Play Again**, **Restart**, and a reload in the same tab. When the host starts a new round, active guests join it automatically. A guest who dies can select **Play Again** to rejoin. **New Link** replaces the old address when the room is empty. Selecting **Leave Match** as host or closing the host tab ends hosting.
+### Trouble joining?
 
-**If the host is away** — Select **Play Solo** at any time while looking for the host. To invite everyone back, choose **Host Instead** and share your new link. If you already started solo, pause with **P** or the pause icon and select **invite playNOW!**.
-
-Other players have cyan markers and can damage one another. Pausing as a guest temporarily removes you from the arena. The others can keep playing. The host runs the simulation, so a host pause freezes the shared fight. If the host leaves, the remaining players can continue solo.
-
-Invites use [Trystero](https://github.com/dmotz/trystero) with public Nostr relays for discovery. Gameplay travels over WebRTC through the host’s browser. Anyone with the link can share it and join an open spot. Some networks block direct connections. If a retry fails, try another network. Starting solo from the main page does not use the discovery service.
+- **Room full** — Select **Retry Join** when someone leaves.
+- **Host away** — Choose **Play Solo** or **Host Instead** to send a new invite back.
+- **Message stuck** — Resend the complete room URL as plain text if iMessage stalls on the preview.
+- **Connection timeout** — Check that the host is online, then retry or switch networks. WebRTC connections can be blocked. Solo touch controls passed simulated iPhone and iPad tests, but multiplayer timed out in WebKit.
 
 ## Controls
 
 | Action | Keyboard and mouse | Touch |
-| --- | --- | --- |
-| Move | WASD or up and down arrows | Left stick |
-| Sprint | Hold Shift while moving forward | Push the stick fully forward |
-| Look | Mouse, left and right arrows, I and K | Drag on the arena |
-| Fire | Left mouse button or Space | Hold the reticle button |
-| Aim | Hold right mouse button | Tap Aim |
-| Change weapon | 1 Kestrel AR, 2 Viper 9, 3 Arc Cannon. Cycle with Q, middle click or wheel | Swap |
+|---|---|---|
+| Move / sprint | WASD or ↑ ↓ / Shift + W | Left stick / push fully forward |
+| Look | Mouse or ← → (turn), I and K (look up/down) | Drag on the arena |
+| Fire / aim | Left click or Space / hold right click | Hold reticle / tap AIM |
+| Switch weapons | 1–3, Q, wheel or middle click | SWAP |
 | Reload | R | R |
-| Pause | P or Escape | Pause icon |
-| Toggle sound | M | Speaker icon |
+| Pause / sound | P or Esc / M | Pause / speaker icon |
 
-## Survive the waves
+**1 Kestrel AR** for bursts · **2 Viper 9** for unlimited reserve ammo · **3 Arc Cannon** for groups
 
-- **Riftmaw** rushes on foot. When its jaws open and its claws spread, sidestep the swipe. Keep some distance so it can’t trap you against a wall.
-- **Hollowwing** circles overhead. Listen for the hiss, then move away from the line of green acid.
-- **Drones and the Siege Warden** fire red projectiles. Watch for the Warden’s three-shot spread in wave five.
+Sidestep the Riftmaw’s claws and the Hollowwing’s green acid. Aim for monster heads and drone cores for double damage. Green cases restore health. Amber cases refill ammo.
 
-Headshots on monsters and hits to a drone’s red core deal double damage. Use the Kestrel AR for bursts, the Viper 9 when you run low on ammo, and the Arc Cannon against groups. The Viper has unlimited reserve ammunition but still needs reloading. Sidestep incoming shots or take cover behind crates. Green cases restore health. Amber cases replenish ammunition.
+<details>
+<summary><strong>Development, hosting and optional LAN play</strong></summary>
 
-## GitHub Pages
+- **Web** — GitHub Pages serves `main` from `/ (root)`. For development, serve the repository over HTTP. Run `npm test` with Node.js.
+- **Offline build** — With esbuild on your PATH, run `node tools/standalone.mjs`.
+- **Multiplayer** — Trystero uses public Nostr relays for discovery. WebRTC carries gameplay through the host’s browser. Anyone with the room link can join an open spot.
+- **Art** — [Bestiary.blend](tools/Bestiary.blend) contains the monsters. [JMR's DOOM.blend](tools/JMR%27s%20DOOM.blend) contains the weapons, drones and supplies. Back up edits before regenerating scenes and meshes with Blender 5.3.1.
 
-The hosted game is a static site. GitHub Pages publishes the root of `main` in this repository. For a fork, choose **Settings → Pages → Deploy from a branch**, then select `main` and `/ (root)`. Keep `index.html`, `styles.css`, `js/`, `assets/models/`, `assets/fonts/` and `.nojekyll` together. All runtime paths are relative, so the game works under a repository URL. Updates to the selected branch publish automatically. See [GitHub’s Pages instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+```sh
+blender -b --factory-startup -P tools/beasts.py
+blender -b --factory-startup -P tools/forge.py
+```
 
-## Development and optional LAN play
-
-- Serve the project with any static HTTP server for browser development. Run `npm test` with a current Node.js release to check the simulation.
-- To rebuild the standalone solo file, put esbuild on your PATH and run `node tools/standalone.mjs`. Tested with esbuild 0.28.2.
-- For the optional Python LAN relay, run the commands below from the source directory. On a configured Mac, `Play JMR's DOOM.command` also starts the relay and opens the game.
+For a trusted private LAN, run these commands from the repository root.
 
 ```sh
 python3 -m venv .venv
@@ -66,17 +63,10 @@ python3 -m venv .venv
 .venv/bin/python server.py
 ```
 
-Open [localhost on port 8000](http://localhost:8000) or use the host computer’s LAN address on other devices. Select **Engage** directly to share the LAN session. The relay uses port 8765 and trusts clients. Use it on a private network. Pausing leaves the LAN session. The next active browser takes over if the host disconnects.
+Open [localhost](http://localhost:8000/) or the host’s LAN address on port 8000 and select **Engage**. The relay uses port 8765. Pausing leaves the LAN session. On a configured Mac, `Play JMR's DOOM.command` starts the server and opens the game.
 
-## Artwork and libraries
+[Three.js and Trystero licenses](js/vendor/) · [Font licenses](assets/fonts/) · [Earlier nine-weapon sprite version](deprecated/)
 
-The editable Riftmaw and Hollowwing models are in `tools/Bestiary.blend`. Run `blender -b --factory-startup -P tools/beasts.py` to rebuild the bestiary and its two meshes. The Blender objects carry joint numbers used by `js/beasts.js` to animate wings, footsteps, jaws, attacks, flinches and falls in the browser.
+Use the current LAN launcher. The archived server forcibly stops processes on its ports.
 
-The arena is constructed in `js/arena.js`. The editable source for weapons, enemies and supplies is `tools/JMR's DOOM.blend`. Run `blender -b --factory-startup -P tools/forge.py` to regenerate the Blender scene and meshes. Save any manual edits separately first because regeneration overwrites both. Tested in Blender 5.3.1.
-
-The game bundles Three.js r180 and Trystero 0.27.0. Library licenses are in `js/vendor/` and font licenses are in `assets/fonts/`.
-
-
-## Previous version
-
-The [deprecated folder](deprecated/) preserves the earlier nine-weapon sprite version. The root of `main` contains the current 3D game. The legacy server forcibly stops processes on its ports, so use the current launcher for LAN play.
+</details>

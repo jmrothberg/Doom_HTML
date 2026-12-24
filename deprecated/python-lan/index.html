@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>JMR's DOOM</title>
+    <meta property="og:title" content="JMR's DOOM · invite playNOW!" />
+    <meta
+      property="og:description"
+      content="Face the Riftmaw, Hollowwing and Siege Warden. One link brings up to six players into Sector 07."
+    />
+    <meta
+      property="og:image"
+      content="https://jmrothberg.github.io/Doom_HTML/JMR%27s%20DOOM-preview.jpg"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23ffc144' d='M2 5h44L24 44zm12 7 10 18 10-18z' fill-rule='evenodd'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css?v=beasts" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="JMR's DOOM, first-person multiplayer arena"></canvas>
+    <div id="shade"></div>
+    <div id="wound"></div>
+    <div id="loading">JMR's DOOM <small>Loading sector 07…</small></div>
+    <main id="hud" hidden>
+      <header>
+        <div class="wave">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="currentColor">
+            <path d="M0 5h40L20 39 8 19h8l4 7 8-14H4zM7 14h17l-3 5H10z" />
+          </svg>
+          <div>WAVE <b id="wave">01</b> <span>/ 05</span></div>
+        </div>
+        <div class="stats">
+          <i></i><span id="count">05</span> HOSTILES <em></em><span id="score">000000</span> PTS
+        </div>
+        <div id="network"></div>
+      </header>
+      <canvas id="compass" width="780" height="108"></canvas>
+      <canvas id="radar" width="340" height="340"></canvas>
+      <div id="tools">
+        <button id="sound" title="Sound (M)" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14" />
+            <path class="silent" d="M16 9l6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button id="pause" title="Pause and controls (P)" aria-label="Pause and controls">
+          <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14" /></svg>
+        </button>
+      </div>
+      <div id="reticle"><i></i><i></i><i></i><i></i></div>
+      <div id="hitmark"></div>
+      <div id="direction"></div>
+      <div id="boss" hidden>
+        SIEGE WARDEN
+        <div><i></i></div>
+      </div>
+      <div id="notice"></div>
+      <div id="status"></div>
+      <div id="health">
+        <div class="readout">
+          <svg viewBox="0 0 32 32" fill="currentColor">
+            <path d="M11 1h10v10h10v10H21v10H11V21H1V11h10z" /></svg
+          ><strong id="hp">100</strong><span>HEALTH</span>
+        </div>
+        <div class="track"><div id="life"></div></div>
+      </div>
+      <div id="weapon">
+        <div class="readout">
+          <div id="name">KESTREL AR</div>
+          <strong id="rounds">32</strong><span>/</span><b id="reserve">160</b>
+        </div>
+        <div class="track"><div id="mag"></div></div>
+      </div>
+      <section id="start">
+        <div id="gameTitle">JMR's DOOM</div>
+        <div id="roomInfo" hidden>
+          <div id="roomStatus" role="status"></div>
+          <div id="linkRow">
+            <input readonly hidden id="roomLink" aria-label="Friend invite link" />
+            <button id="copyLink" hidden>COPY LINK</button>
+            <button id="newInvite" hidden>NEW LINK</button>
+          </div>
+        </div>
+        <div id="actions">
+          <button id="engage">
+            <svg viewBox="0 0 24 28">
+              <rect x="4" y="2" width="16" height="24" rx="8" />
+              <path d="M12 7v5" /></svg
+            ><span>CLICK TO ENGAGE</span>
+          </button>
+          <button id="invite" title="Invite a friend to join this match">
+            <svg viewBox="0 0 28 26" aria-hidden="true">
+              <circle cx="10" cy="8" r="5" />
+              <path d="M2 23v-2a8 6 0 0 1 16 0v2M22 7v10m-5-5h10" /></svg
+            ><span>invite <b>playNOW!</b></span>
+          </button>
+        </div>
+        <div id="guide">
+          <kbd>WASD</kbd> Move <kbd>Shift</kbd> Sprint <kbd>R</kbd> Reload <kbd>1–3</kbd> Weapons
+        </div>
+      </section>
+      <div id="touch">
+        <div id="stick"><div></div></div>
+        <button id="fire" aria-label="Fire">
+          <svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="10" />
+            <path d="M16 1v9m0 12v9M1 16h9m12 0h9" />
+          </svg>
+        </button>
+        <button id="cycle">SWAP</button><button id="load">R</button><button id="zoom">AIM</button>
+      </div>
+    </main>
+    <section id="menu" hidden>
+      <div id="panel">
+        <small>JMR's DOOM</small>
+        <h1 id="heading">PAUSED</h1>
+        <div id="result"></div>
+        <div id="pauseInvite"></div>
+        <div class="help">
+          <span>Move / Sprint</span><b>WASD / SHIFT</b> <span>Fire / Aim</span><b>MOUSE 1 / 2</b>
+          <span>Weapons / Reload</span><b>1 – 3, Q / R</b> <span>Turn / Look up or down</span
+          ><b>← → / I K</b> <span>Pause / Sound</span><b>P / M</b>
+        </div>
+        <p>
+          Aim for monster heads and drone cores. Dodge claws and green acid. Green crates restore health and gold crates refill ammo.
+        </p>
+        <button id="resume">RESUME</button>
+        <button id="restart">RESTART</button>
+      </div>
+    </section>
+    <script type="module" src="js/main.js?v=beasts"></script>
+  </body>
+</html>

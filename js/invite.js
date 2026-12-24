@@ -94,7 +94,7 @@ export function setupInvite(net, game) {
     const guest = Boolean(guestRoom)
     const id = guestRoom || restoreId || newId()
     const shareURL = new URL(location.href)
-    shareURL.search = '?v=beasts'
+    shareURL.search = '?v=web'
     shareURL.hash = 'match=' + id
     const url = shareURL.href
     net.joining = true

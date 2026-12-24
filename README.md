@@ -43,7 +43,7 @@ Cyan markers identify other players. Friendly fire is on. Guests can pause witho
 Sidestep the Riftmaw’s claws and the Hollowwing’s green acid. Aim for monster heads and drone cores for double damage. Green cases restore health. Amber cases refill ammo.
 
 <details>
-<summary><strong>Development, hosting and optional LAN play</strong></summary>
+<summary><strong>Development and artwork</strong></summary>
 
 - **Web** — GitHub Pages serves `main` from `/ (root)`. For development, serve the repository over HTTP. Run `npm test` with Node.js.
 - **Offline build** — With esbuild on your PATH, run `node tools/standalone.mjs`.
@@ -55,18 +55,12 @@ blender -b --factory-startup -P tools/beasts.py
 blender -b --factory-startup -P tools/forge.py
 ```
 
-For a trusted private LAN, run these commands from the repository root.
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python server.py
-```
-
-Open [localhost](http://localhost:8000/) or the host’s LAN address on port 8000 and select **Engage**. The relay uses port 8765. Pausing leaves the LAN session. On a configured Mac, `Play JMR's DOOM.command` starts the server and opens the game.
-
-[Three.js and Trystero licenses](js/vendor/) · [Font licenses](assets/fonts/) · [Earlier nine-weapon sprite version](deprecated/)
-
-Use the current LAN launcher. The archived server forcibly stops processes on its ports.
+[Three.js and Trystero licenses](js/vendor/) · [Font licenses](assets/fonts/)
 
 </details>
+
+## Archived versions
+
+[Python LAN version](deprecated/python-lan/) · [Earlier nine-weapon sprite version](deprecated/)
+
+The current game runs entirely in the browser using HTML, CSS and JavaScript. The Python scripts in `tools/` only rebuild Blender artwork. The older sprite server forcibly stops processes on its ports.

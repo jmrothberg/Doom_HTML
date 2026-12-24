@@ -1,5 +1,4 @@
-// The first active client simulates the encounter. The relay elects the next
-// active client on pause or disconnect. Offline play uses the same simulation.
+// Invite hosts simulate the shared arena. Solo play opens no network connection.
 export class NetworkManager {
   constructor() {
     this.id = Math.random().toString(36).slice(2, 10)
@@ -26,33 +25,9 @@ export class NetworkManager {
   }
   connect(game, restart = false) {
     this.game = game
-    if (this.room) {
-      this.send({ type: 'ready', playing: true, restart: restart && this.host })
-      if (restart && this.host) this.tick(1)
-      return
-    }
-    // The optional Python LAN server serves HTTP on 8000. A static
-    // GitHub Pages visit has no relay and plays solo by default.
-    if (location.protocol !== 'http:' || location.port !== '8000') return
-    const url = 'ws://' + location.hostname + ':8765'
-    let socket
-    try {
-      socket = new WebSocket(url)
-    } catch {
-      return
-    }
-    this.socket = socket
-    socket.onopen = () => this.send({ type: 'join', id: this.id })
-    socket.onmessage = (e) => {
-      if (socket !== this.socket) return
-      const event = JSON.parse(e.data)
-      this.receive(event)
-    }
-    socket.onclose = () => {
-      if (socket !== this.socket) return
-      this.disconnect()
-      game.note('LINK LOST   /   SOLO MODE')
-    }
+    if (!this.room) return
+    this.send({ type: 'ready', playing: true, restart: restart && this.host })
+    if (restart && this.host) this.tick(1)
   }
   hostReady(event) {
     this.waiting = !event.playing
@@ -62,19 +37,6 @@ export class NetworkManager {
   receive(event) {
     const game = this.game
     switch (event.type) {
-      case 'welcome':
-        this.connected = true
-        this.host = event.host === this.id
-        if (!this.host) {
-          if (event.state) this.apply(event.state)
-          this.place(game, event.spot)
-        }
-        this.clock = 1
-        break
-      case 'left':
-        game.peers.delete(event.id)
-        this.host = event.host === this.id
-        break
       case 'player':
         game.peers.set(event.player.id, event.player)
         break
@@ -125,9 +87,6 @@ export class NetworkManager {
     this.releasePlayer()
     this.clearInvite?.()
     room?.leave().catch(() => {})
-    const old = this.socket
-    this.socket = null
-    old?.close()
   }
   releasePlayer() {
     this.link = null
@@ -139,24 +98,19 @@ export class NetworkManager {
     this.game?.peers.clear()
   }
   send(event) {
-    if (this.link) {
-      this.link.send(event)
-      return
-    }
-    if (this.socket && this.socket.readyState === WebSocket.OPEN)
-      this.socket.send(JSON.stringify(event))
+    this.link?.send(event)
   }
   tick(dt) {
     this.clock += dt
     if (!this.connected || this.clock < 0.049) return
     this.clock = 0
     const { player, monsters, bolts, pickups, wave, intermission } = this.game
-    if (!this.room || !this.host) this.send({ type: 'player', player })
-    if (this.host) {
-      const state = { type: 'state', monsters, bolts, pickups, wave, intermission }
-      if (this.room) state.players = [player, ...this.game.peers.values()]
-      this.send(state)
+    if (!this.host) {
+      this.send({ type: 'player', player })
+      return
     }
+    const players = [player, ...this.game.peers.values()]
+    this.send({ type: 'state', monsters, bolts, pickups, wave, intermission, players })
   }
   apply({ monsters, bolts, pickups, wave, intermission, players }) {
     const game = this.game

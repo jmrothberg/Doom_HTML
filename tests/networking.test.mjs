@@ -179,3 +179,15 @@ test('guest shots are relayed once and only damage their target', () => {
   assert.equal(shots.length, 3)
   assert.equal(shots.includes(a), false)
 })
+
+test('starting solo needs no location, WebSocket or LAN server', () => {
+  const net = new NetworkManager()
+  const game = new Game({ impact() {}, shot() {} }, { play() {} }, net)
+  game.mode = 'play'
+  net.connect(game)
+  game.update(1 / 90)
+  assert.equal(net.connected, false)
+  assert.equal(net.host, true)
+  assert.equal(game.peers.size, 0)
+  assert.ok(game.time > 0)
+})
